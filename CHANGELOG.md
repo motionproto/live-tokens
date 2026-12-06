@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.101.4 — Separate editor state per project
 
 ### Fixed
 
@@ -13,6 +13,12 @@
   storagePrefix })` still sets the prefix, and new projects no longer call it.
   The editor starts each project with an empty session cache once; themes and
   working buffers on disk are untouched.
+
+### Changed
+
+- **A palette's Edit, Clear Overrides, and wheel buttons sit on its scale
+  row.** They moved from the palette header to the right end of the row that
+  holds the scale controls, and Edit carries a chart icon.
 
 ## 0.101.3 — Lightbox zoom gutter
 
