@@ -4,11 +4,9 @@ import './system/styles/tokens.css';
 import './live-tokens/data/tokens.generated.css';
 import '@motion-proto/live-tokens/app/fonts.css';
 
-import { bootLiveTokens, configureEditor } from '@motion-proto/live-tokens';
+import { bootLiveTokens } from '@motion-proto/live-tokens';
 import App from './App.svelte';
 import './registerComponents';
-
-configureEditor({ storagePrefix: 'app-' });
 
 /** The sketchstyles saved in this project, registered so they reach a built
     site. The editor re-reads the directory over the dev API; this snapshot is

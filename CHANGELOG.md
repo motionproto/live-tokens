@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Projects on one dev server address keep separate editor state.** Every
+  browser storage key now carries a scope derived from the project root, so a
+  project no longer loads the editor state another project saved on
+  `localhost:5173`. Two projects on different library versions read each
+  other's state before, and an older version crashed in `hexToLinearRgb` on a
+  palette color the newer one stored as OKLCH. `configureEditor({
+  storagePrefix })` still sets the prefix, and new projects no longer call it.
+  The editor starts each project with an empty session cache once; themes and
+  working buffers on disk are untouched.
+
 ## 0.101.3 — Lightbox zoom gutter
 
 ### Changed

@@ -2310,9 +2310,15 @@ export function themeFileApi(opts: ThemeFileApiOptions): Plugin {
       // __APP_VERSION__ feeds the overlay's header version badge;
       // __LIVE_TOKENS_API_BASE__ keeps the client's REST URLs in sync with
       // whatever `apiBase` the plugin was constructed with.
+      // __LIVE_TOKENS_STORAGE_SCOPE__ keeps each project's browser storage
+      // apart: every project on one dev origin shares localStorage, and two
+      // library versions reading each other's editor state crash.
       return {
         define: {
           __PROJECT_ROOT__: JSON.stringify(process.cwd()),
+          __LIVE_TOKENS_STORAGE_SCOPE__: JSON.stringify(
+            createHash('sha256').update(process.cwd()).digest('hex').slice(0, 8),
+          ),
           __APP_VERSION__: JSON.stringify(PKG_VERSION),
           __LIVE_TOKENS_API_BASE__: JSON.stringify(API_BASE),
         },

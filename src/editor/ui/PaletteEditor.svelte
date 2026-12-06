@@ -654,14 +654,6 @@
         />
       </span>
     {/snippet}
-
-    {#snippet actions()}
-      <PaletteJumpButton family={label} {displayLabel} target="wheel" />
-      <UIPillButton size="compact" variant="outline" onclick={clearPaletteOverrides}>Clear Overrides</UIPillButton>
-      <UIPillButton size="compact" variant="outline" onclick={() => paletteEditorOpen = !paletteEditorOpen}>
-        {paletteEditorOpen ? 'Close' : 'Edit'}
-      </UIPillButton>
-    {/snippet}
   </PaletteBase>
 
   <UIReveal open={paletteEditorOpen || (isEditingBase && panelOpen && !!editingColor)}>
@@ -702,6 +694,13 @@
             <span>Gradient</span>
           </label>
         {/if}
+        <div class="scale-actions">
+          <PaletteJumpButton family={label} {displayLabel} target="wheel" />
+          <UIPillButton size="compact" variant="outline" onclick={clearPaletteOverrides}>Clear Overrides</UIPillButton>
+          <UIPillButton size="compact" variant="outline" icon="fa-chart-line" onclick={() => paletteEditorOpen = !paletteEditorOpen}>
+            {paletteEditorOpen ? 'Close' : 'Edit'}
+          </UIPillButton>
+        </div>
       </div>
       <div class="swatch-grid" style="--swatch-cols: {paletteStepLightness.length + 2}">
         <div class="step-column" style="--stacked-order: 0">
@@ -985,6 +984,15 @@
     gap: var(--ui-space-6);
     min-width: 0;
     max-width: 100%;
+  }
+
+  .scale-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--ui-space-8);
+    margin-left: auto;
   }
 
   .scale-title {
