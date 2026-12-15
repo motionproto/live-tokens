@@ -368,11 +368,8 @@ describe('migration runner — schemaVersion gating', () => {
     expect(out['--tabbar-selected-text']).toBe('--text-primary');
   });
 
-  it('component-config v17 → v18 tabbar: absent bar key seeds states with the runtime fallback', () => {
-    const out = runMigrations('component-config', 17, {}, { component: 'tabbar' });
-    for (const s of ['default', 'hover', 'selected', 'disabled']) {
-      expect(out[`--tabbar-${s}-indicator-width`]).toBe('--border-width-2');
-    }
+  it('component-config v17 → v18 tabbar: an absent bar key adds nothing', () => {
+    expect(runMigrations('component-config', 17, {}, { component: 'tabbar' })).toEqual({});
   });
 
   it('component-config v17 → v18 tabbar migration only fires for tabbar', () => {

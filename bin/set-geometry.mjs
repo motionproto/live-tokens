@@ -57,12 +57,12 @@ function collapseChanges(changes) {
 
 /** A config document names its own component, and a theme-embedded copy can
  *  omit it, so stamp it back on before the buffer is written from it. */
-function stampedLiveConfigs(dir, active) {
+function stampedLiveConfigs(dir, active, currentComponentConfig) {
   const { configs: live, sources } = readLiveComponentConfigs(dir, active);
   const configs = {};
   for (const comp of componentNames(dir)) {
     if (!live[comp]) throw new Error(`component "${comp}": default.json is missing`);
-    configs[comp] = { ...live[comp], component: comp };
+    configs[comp] = { ...currentComponentConfig(comp, live[comp]), component: comp };
   }
   return { configs, sources };
 }
@@ -76,7 +76,7 @@ export async function runSetGeometry({
   themesDir,
   engine,
 } = {}) {
-  const { adjustAliases, matchesKind, resolveDataDirs } = engine ?? (await loadEngine());
+  const { adjustAliases, matchesKind, resolveDataDirs, currentComponentConfig } = engine ?? (await loadEngine());
 
   const opsFull = resolve(root, opsPath);
   if (!existsSync(opsFull)) {
@@ -101,7 +101,7 @@ export async function runSetGeometry({
   }
 
   const active = readActiveTheme(themesDir ?? resolved?.themesDir);
-  const { configs, sources } = stampedLiveConfigs(dir, active);
+  const { configs, sources } = stampedLiveConfigs(dir, active, currentComponentConfig);
   const now = new Date().toISOString();
   const { configs: next, report } = adjustAliases(configs, ops, now);
 

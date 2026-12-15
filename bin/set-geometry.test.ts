@@ -4,10 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { adjustAliases } from '../src/editor/core/components/adjustAliases';
 import { matchesKind } from '../src/editor/core/components/aliasKinds';
+import { CURRENT_COMPONENT_SCHEMA_VERSION } from '../src/editor/core/themes/migrations';
+import { currentComponentConfig } from '../vite-plugin/themes/normalizeTheme';
 // @ts-expect-error — plain .mjs module, no types
 import { runSetGeometry, formatSetGeometryResult } from './set-geometry.mjs';
 
-const engine = { adjustAliases, matchesKind };
+const engine = { adjustAliases, matchesKind, currentComponentConfig };
 const CREATED = '2026-01-01T00:00:00.000Z';
 
 const roots: string[] = [];
@@ -85,6 +87,7 @@ describe('runSetGeometry', () => {
     expect(buffer(root, 'button').aliases['--button-primary-radius']).toBe('--radius-2xl');
     expect(buffer(root, 'card').aliases['--card-default-radius']).toBe('--radius-lg');
     expect(buffer(root, 'button').component).toBe('button');
+    expect(buffer(root, 'button').schemaVersion).toBe(CURRENT_COMPONENT_SCHEMA_VERSION);
     expect(hasBuffer(root, 'tooltip')).toBe(false);
     expect(result.totals).toEqual({ components: 2, aliases: 2, skips: 0 });
   });

@@ -19,6 +19,7 @@ import {
   type VersionedFileResourceServer,
 } from '../files/versionedFileResourceServer';
 import {
+  currentComponentConfig,
   isColorsAndTypeShaped,
   normalizeTheme,
   THEME_SCHEMA_VERSION,
@@ -405,7 +406,8 @@ export function migrateData(opts: MigrateDataOptions): MigrateDataResult {
       for (const comp of comps) {
         const pointed = prodConfigs.get(comp);
         if (!isObject(pointed)) continue;
-        componentConfigs[comp] = stripMarkers(pointed);
+        const { schemaVersion: _fileStamp, ...entry } = currentComponentConfig(comp, stripMarkers(pointed));
+        componentConfigs[comp] = entry;
       }
       recoveredTheme = {
         name: RECOVERED_NAME,
@@ -414,9 +416,6 @@ export function migrateData(opts: MigrateDataOptions): MigrateDataResult {
         schemaVersion: THEME_SCHEMA_VERSION,
         colorsAndType: isObject(prodColors) ? stripMarkers(prodColors) : null,
         componentConfigs,
-        // The configs above are what boot just wrote (`prodConfigs`, read off
-        // the pointed files), at the current component schema — not 0, which
-        // would misdescribe them as unmigrated.
         componentSchemaVersion: CURRENT_COMPONENT_SCHEMA_VERSION,
       };
       const slug = nextAvailableName((n) => themesRes.existingPath(n) !== null, RECOVERED_SLUG);

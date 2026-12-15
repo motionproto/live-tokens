@@ -14,6 +14,7 @@ import { matchesKind } from '../src/editor/core/components/aliasKinds';
 import { buildColors } from '../src/editor/core/themes/buildColors';
 import { sanitizeFileName } from '../src/editor/core/storage/files/versionedFileResourceClient';
 import { CURRENT_COMPONENT_SCHEMA_VERSION } from '../src/editor/core/themes/migrations';
+import { currentComponentConfig } from './themes/normalizeTheme';
 import { migrateData } from './migrateData/migrateData';
 // @ts-expect-error — plain .mjs module, no types
 import { runSetGeometry } from '../bin/set-geometry.mjs';
@@ -286,7 +287,7 @@ describe('write scope', () => {
       opsPath,
       componentConfigsDir: configsDir,
       themesDir,
-      engine: { adjustAliases, matchesKind },
+      engine: { currentComponentConfig, adjustAliases, matchesKind },
     });
     const touched = changedSince(before, snapshotTree(tmp));
 
@@ -339,7 +340,7 @@ describe('write scope', () => {
       colorsAndTypeDir,
       componentConfigsDir: configsDir,
       themesDir,
-      engine: { sanitizeFileName, CURRENT_COMPONENT_SCHEMA_VERSION },
+      engine: { currentComponentConfig, sanitizeFileName, CURRENT_COMPONENT_SCHEMA_VERSION },
     });
     const touched = changedSince(before, snapshotTree(tmp));
 

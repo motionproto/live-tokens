@@ -194,6 +194,24 @@ function migrateEmbeddedComponentConfig(comp: string, config: Json, fileVersion:
   return out;
 }
 
+/**
+ * A standalone config or buffer at the current component schema, stamped. Every
+ * reader that hands one on goes through here, because a theme records one
+ * version for all its entries: an old file embedded as it stands would be
+ * stamped current and never migrate.
+ *
+ * A file with no stamp predates stamping and migrates from 0. The component
+ * migrations leave current data unchanged, so an unstamped copy of a current
+ * config survives the replay.
+ */
+export function currentComponentConfig(comp: string, config: Json): Json {
+  const fileVersion = typeof config.schemaVersion === 'number' ? config.schemaVersion : 0;
+  return {
+    ...migrateEmbeddedComponentConfig(comp, config, fileVersion),
+    schemaVersion: CURRENT_COMPONENT_SCHEMA_VERSION,
+  };
+}
+
 export function normalizeTheme(
   raw: unknown,
   resolvers: ThemeResolvers,
@@ -225,6 +243,7 @@ export function normalizeTheme(
   for (const [comp, value] of Object.entries(asObject(src.componentConfigs) ?? {})) {
     const embedded = asObject(value);
     let resolvedConfig: Json;
+    let configVersion = componentSchemaVersion;
     if (embedded) {
       resolvedConfig = stripFileMarker(embedded);
     } else {
@@ -235,8 +254,10 @@ export function normalizeTheme(
         continue;
       }
       resolvedConfig = stripFileMarker(resolved);
+      // The theme's stamp covers what it carries by value, never a file it names.
+      configVersion = typeof resolved.schemaVersion === 'number' ? resolved.schemaVersion : 0;
     }
-    componentConfigs[comp] = migrateEmbeddedComponentConfig(comp, resolvedConfig, componentSchemaVersion);
+    componentConfigs[comp] = migrateEmbeddedComponentConfig(comp, resolvedConfig, configVersion);
   }
 
   // Completeness fill, after migration: every component this install has,

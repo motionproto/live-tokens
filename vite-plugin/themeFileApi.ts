@@ -16,6 +16,7 @@ import {
 } from '../src/editor/core/palettes/paletteDerivation';
 import { migratePaletteColorsToOklch } from '../src/editor/core/themes/migrations/2026-07-21-palette-oklch-basis';
 import { CURRENT_COMPONENT_SCHEMA_VERSION } from '../src/editor/core/themes/migrations';
+import { CASCADING_COMPONENT_CONFIG_KEYS } from '../src/editor/core/components/componentConfigKeys';
 import { polarityOfBackground } from '../src/system/backdrop/backdrop';
 import {
   versionedFileResourceServer,
@@ -24,6 +25,7 @@ import {
 import { dispatch, type Route } from './files/routeTable';
 import { dataTreeWatch } from './files/dataTreeWatch';
 import {
+  currentComponentConfig,
   THEME_SCHEMA_VERSION,
   isColorsAndTypeShaped,
   normalizeTheme,
@@ -89,7 +91,8 @@ const BUNDLE_KIND_BY_VERSION: Record<number, string> = {
  *
  * Any other literal is ignored on purpose. A property must bind a design
  * token, not a raw colour, and the structural intrinsics (`align`, `display`,
- * `hairline`) are not aliases at all.
+ * `hairline`) are not aliases at all. The bake reads those through
+ * `extractDeclaredValues`.
  */
 export function extractAliasDeclarations(body: string): Record<string, AliasDiskValue> {
   const aliases: Record<string, AliasDiskValue> = {};
@@ -110,6 +113,20 @@ export function extractAliasDeclarations(body: string): Record<string, AliasDisk
     if (gradient) aliases[m[1]] = { kind: 'gradient', value: gradient };
   }
   return aliases;
+}
+
+/**
+ * Every custom property a `:global(:root)` block declares, with its value as
+ * written. `default.json` holds token bindings alone, so the bake reads a
+ * keyword's default (`none`, `start`, `below-label`) from here.
+ */
+export function extractDeclaredValues(body: string): Record<string, string> {
+  const declared: Record<string, string> = {};
+  const withoutComments = body.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [, name, value] of withoutComments.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)) {
+    declared[name] = value.trim().replace(/\s+/g, ' ');
+  }
+  return declared;
 }
 
 export interface ThemeFileApiOptions {
@@ -509,20 +526,29 @@ export function themeFileApi(opts: ThemeFileApiOptions): Plugin {
     let componentOverrideCount = 0;
     if (fs.existsSync(COMPONENT_CONFIGS_DIR)) {
       const blocks: string[][] = [];
-      for (const comp of listComponentNames()) {
+      for (const sourcePath of listComponentSourcePaths()) {
+        const comp = componentNameFromFile(sourcePath);
         const prodCfg = productionTheme?.componentConfigs[comp] as ComponentConfigRead | undefined;
         const defaultCfg = readComponentConfig(comp, 'default');
         if (!prodCfg || !defaultCfg) continue;
         const overrides: [string, AliasDiskValue][] = [];
         const defaultAliases = (defaultCfg.aliases ?? {}) as Record<string, AliasDiskValue>;
+        const declared = extractDeclaredValues(extractGlobalRootBody(fs.readFileSync(sourcePath, 'utf-8')));
         for (const [varName, semanticValue] of Object.entries((prodCfg.aliases ?? {}) as Record<string, AliasDiskValue>)) {
-          // A key the current default no longer declares is orphaned — a
-          // removed/renamed token a migration hasn't (or can't) rewrite, or a
-          // component this install no longer ships. It stays in the theme
-          // file but never reaches CSS.
-          if (!(varName in defaultAliases)) continue;
-          if (!aliasValuesEqual(defaultAliases[varName], semanticValue)) {
-            overrides.push([varName, semanticValue]);
+          // A key the component no longer declares is orphaned — a
+          // removed/renamed token a migration hasn't (or can't) rewrite. It
+          // stays in the theme file but never reaches CSS.
+          if (!(varName in declared)) continue;
+          const isDefault = varName in defaultAliases
+            ? aliasValuesEqual(defaultAliases[varName], semanticValue)
+            : declared[varName] === aliasValueToCss(semanticValue);
+          if (!isDefault) overrides.push([varName, semanticValue]);
+        }
+        // These have no declared default: the component reads the property at
+        // runtime and falls back in code, so a theme that sets one bakes it.
+        for (const [varName, value] of Object.entries(prodCfg.config ?? {})) {
+          if (CASCADING_COMPONENT_CONFIG_KEYS.has(varName) && typeof value === 'string') {
+            overrides.push([varName, value]);
           }
         }
         if (overrides.length === 0) continue;
@@ -1152,7 +1178,11 @@ export function themeFileApi(opts: ThemeFileApiOptions): Plugin {
     theme: EncapsulatedTheme | null,
   ): ComponentConfigRead | null {
     const embedded = theme?.componentConfigs[comp];
-    if (embedded) return { ...embedded, component: comp } as ComponentConfigRead;
+    // The theme's one stamp covers its entries, so each leaves here carrying it.
+    // Without it a client reads the entry as version 0 and replays every migration.
+    if (embedded) {
+      return { ...embedded, component: comp, schemaVersion: CURRENT_COMPONENT_SCHEMA_VERSION } as ComponentConfigRead;
+    }
     if (!loggedMissingThemeEntries.has(comp)) {
       loggedMissingThemeEntries.add(comp);
       console.warn(
@@ -1167,7 +1197,9 @@ export function themeFileApi(opts: ThemeFileApiOptions): Plugin {
     theme: EncapsulatedTheme | null,
   ): { data: ComponentConfigRead; source: ComponentLiveSource } | null {
     const working = componentResource(comp).readWorking();
-    if (working !== null) return { data: working as ComponentConfigRead, source: 'working' };
+    if (working !== null) {
+      return { data: currentComponentConfig(comp, working) as ComponentConfigRead, source: 'working' };
+    }
     const cfg = resolveComponentConfigOrDefault(comp, theme);
     if (!cfg) return null;
     return { data: cfg, source: 'theme' };
@@ -1218,7 +1250,10 @@ export function themeFileApi(opts: ThemeFileApiOptions): Plugin {
     for (const comp of listComponentNames()) {
       const r = componentResource(comp);
       const working = r.readWorking();
-      if (working !== null && sameJsonValue(working, resolveSavedComponentConfig(comp, theme))) {
+      if (
+        working !== null &&
+        sameJsonValue(currentComponentConfig(comp, working), resolveSavedComponentConfig(comp, theme))
+      ) {
         r.clearWorking();
       }
     }
@@ -1239,6 +1274,7 @@ export function themeFileApi(opts: ThemeFileApiOptions): Plugin {
     updatedAt?: string;
     aliases?: Record<string, AliasDiskValue>;
     config?: Record<string, unknown>;
+    schemaVersion?: number;
   }
 
   function aliasValueToCss(v: AliasDiskValue): string {
@@ -1501,7 +1537,8 @@ export function themeFileApi(opts: ThemeFileApiOptions): Plugin {
     const body = await readBufferBody(req, res);
     if (!body) return;
     const r = componentResource(comp);
-    if (sameJsonValue(body, resolveSavedComponentConfig(comp, activeTheme()))) r.clearWorking();
+    const saved = resolveSavedComponentConfig(comp, activeTheme());
+    if (sameJsonValue(currentComponentConfig(comp, body), saved)) r.clearWorking();
     else r.writeWorking(body);
     jsonResponse(res, 200, { ok: true });
   }

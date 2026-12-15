@@ -136,6 +136,23 @@ describe('migrateData', () => {
     expect(readJson(path.join(root, DATA, 'themes', '_production.json')).productionFile).toBe('recovered-production');
   });
 
+  it('recovers an old config under its current key names', () => {
+    const root = legacyTree();
+    const d = dirs(root);
+    writeJson(path.join(d.componentConfigsDir, 'progressbar', 'default.json'), {
+      name: 'default', component: 'progressbar', aliases: {},
+    });
+    writeJson(path.join(d.componentConfigsDir, 'progressbar', 'mine.json'), {
+      name: 'mine', component: 'progressbar', aliases: { '--progressbar-track-bg': '--surface-accent' },
+    });
+    writeJson(path.join(d.componentConfigsDir, 'progressbar', '_production.json'), { productionFile: 'mine' });
+
+    expect(heal(root).production).toEqual({ slug: 'recovered-production', how: 'recovered' });
+
+    const recovered = readJson(path.join(root, DATA, 'themes', 'recovered-production.json'));
+    expect(recovered.componentConfigs.progressbar.aliases).toEqual({ '--progressbar-track-surface': '--surface-accent' });
+  });
+
   it('leaves the buffers empty when the live state is the open theme', () => {
     const root = legacyTree();
     const result = heal(root);

@@ -1168,4 +1168,47 @@ describe('component-config migration and orphan handling reach the bake', () => 
     expect(css).not.toContain('--card-removed-thing');
     expect(css).toContain('--card-default-radius: var(--radius-full);');
   });
+
+  it('bakes a keyword that differs from the declared default, and only that', () => {
+    seedProductionTheme({
+      sectiondivider: {
+        name: 'sample',
+        component: 'sectiondivider',
+        aliases: {
+          '--sectiondivider-lg-hairline': 'none',
+          '--sectiondivider-md-align': 'center',
+          '--sectiondivider-lg-align': 'start',
+          '--sectiondivider-sm-hairline': 'none',
+          '--sectiondivider-lg-removed-display': 'none',
+        },
+      },
+    });
+
+    boot();
+
+    const css = generatedCss();
+    expect(css).toContain('--sectiondivider-lg-hairline: none;');
+    expect(css).toContain('--sectiondivider-md-align: center;');
+    expect(css).not.toContain('--sectiondivider-lg-align');
+    expect(css).not.toContain('--sectiondivider-sm-hairline:');
+    expect(css).not.toContain('--sectiondivider-lg-removed-display');
+  });
+
+  it('bakes the Dialog button variants, and leaves editor-only config out', () => {
+    seedProductionTheme({
+      dialog: { name: 'sample', component: 'dialog', aliases: {}, config: { '--dialog-confirm-variant': 'danger' } },
+      sectiondivider: {
+        name: 'sample',
+        component: 'sectiondivider',
+        aliases: {},
+        config: { '--sectiondivider-lg-color-family': 'accent' },
+      },
+    });
+
+    boot();
+
+    const css = generatedCss();
+    expect(css).toContain('--dialog-confirm-variant: danger;');
+    expect(css).not.toContain('color-family');
+  });
 });

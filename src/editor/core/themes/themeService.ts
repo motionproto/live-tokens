@@ -155,9 +155,9 @@ function withoutLiveMarkers<T extends { _fileName?: string; _source?: unknown }>
  * their default.
  *
  * Everything comes from the live read doors, so a capture takes the buffers
- * over the open theme's own copies. The colors and type are normalised on the
- * way out of `GET /colors-and-type/active`, which matters: the server trusts an
- * already-embedded copy and runs no migrations over it on write.
+ * over the open theme's own copies. Both doors answer in the current schema,
+ * which matters: Save stamps the theme current, and the server migrates an
+ * embedded copy from that stamp, so an old one would keep its retired keys.
  */
 async function captureThemeContent(): Promise<Pick<Theme, 'colorsAndType' | 'componentConfigs' | 'sketchSettings'>> {
   const liveColorsAndType = await getActiveColorsAndType();

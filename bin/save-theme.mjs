@@ -58,7 +58,7 @@ export async function runSaveTheme({
   themesDir,
   engine,
 } = {}) {
-  const { sanitizeFileName, resolveDataDirs, CURRENT_COMPONENT_SCHEMA_VERSION } =
+  const { sanitizeFileName, resolveDataDirs, currentComponentConfig, CURRENT_COMPONENT_SCHEMA_VERSION } =
     engine ?? (await loadEngine());
 
   const themeName = typeof name === 'string' ? name.trim() : '';
@@ -77,7 +77,12 @@ export async function runSaveTheme({
 
   const active = readActiveTheme(dirs.themesDir);
   const { colorsAndType, source } = readLiveColorsAndType(dirs.colorsAndTypeDir, active);
-  const { configs, sources } = readLiveComponentConfigs(dirs.componentConfigsDir, active);
+  const { configs: live, sources } = readLiveComponentConfigs(dirs.componentConfigsDir, active);
+  const configs = {};
+  for (const [comp, config] of Object.entries(live)) {
+    const { schemaVersion: _stamp, ...entry } = currentComponentConfig(comp, config);
+    configs[comp] = entry;
+  }
 
   const themePath = join(dirs.themesDir, `${slug}.json`);
   const existing = readLocalJson(themePath);

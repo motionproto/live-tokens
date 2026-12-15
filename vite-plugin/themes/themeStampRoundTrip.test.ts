@@ -1,22 +1,18 @@
 // @vitest-environment happy-dom
 /**
- * The read door strips a theme's per-entry `schemaVersion` and stamps the
- * theme instead, so every client reader has to migrate off
- * `componentSchemaVersion`. Reading the entry's own field yields undefined,
- * and a `?? 0` default replays all 28 component migrations over already
- * current data. That is not a no-op: the tabbar pair
- * `2026-05-29-tabbar-indicator-thickness-to-per-state-width` and
- * `2026-09-07-stroke-role-renames` re-adds the indicator width at its
- * `--border-width-2` fallback and then renames it over the theme's own value.
- *
- * Halloween declares `--border-width-4` on all four states, so it is the
- * canary for the whole class.
+ * A theme carries one component schema version for all its entries, so an
+ * entry on its own has no stamp and reads as version 0. Replaying every
+ * migration over current data must therefore change nothing. It once did:
+ * `2026-05-29-tabbar-indicator-thickness-to-per-state-width` re-added the
+ * indicator width at a fallback, and `2026-09-07-stroke-role-renames` renamed
+ * it over the theme's own value. Halloween declares `--border-width-4` on all
+ * four states.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { get } from 'svelte/store';
-import { normalizeTheme, type ThemeResolvers } from './normalizeTheme';
+import { currentComponentConfig, normalizeTheme, type ThemeResolvers } from './normalizeTheme';
 import { renderTheme } from '../../src/editor/core/preview/themePreview';
 import {
   editorState,
@@ -89,6 +85,20 @@ describe('a theme keeps its declared component values across a load', () => {
     const tabbar = get(editorState).components.tabbar;
     for (const name of INDICATOR_WIDTHS) {
       expect(refToDiskValue(tabbar.aliases[name])).toBe('--border-width-4');
+    }
+  });
+});
+
+describe('a replay from version 0 over current data', () => {
+  const slugs = fs
+    .readdirSync(path.join(DATA, 'themes'))
+    .filter((file) => file.endsWith('.json') && !file.startsWith('_'))
+    .map((file) => file.slice(0, -'.json'.length));
+
+  it.each(slugs)('leaves every component of %s unchanged', (slug) => {
+    for (const [comp, config] of Object.entries(serve(slug).componentConfigs)) {
+      const replayed = currentComponentConfig(comp, config as unknown as Record<string, unknown>);
+      expect(replayed.aliases, comp).toEqual(config.aliases);
     }
   });
 });

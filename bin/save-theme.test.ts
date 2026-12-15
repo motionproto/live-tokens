@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sanitizeFileName } from '../src/editor/core/storage/files/versionedFileResourceClient';
 import { CURRENT_COMPONENT_SCHEMA_VERSION } from '../src/editor/core/themes/migrations';
-import { THEME_SCHEMA_VERSION } from '../vite-plugin/themes/normalizeTheme';
+import { currentComponentConfig, THEME_SCHEMA_VERSION } from '../vite-plugin/themes/normalizeTheme';
 // @ts-expect-error — plain .mjs module, no types
 import { runSaveTheme, formatSaveThemeResult } from './save-theme.mjs';
 
-const engine = { sanitizeFileName, CURRENT_COMPONENT_SCHEMA_VERSION };
+const engine = { sanitizeFileName, currentComponentConfig, CURRENT_COMPONENT_SCHEMA_VERSION };
 
 const roots: string[] = [];
 
@@ -96,6 +96,27 @@ describe('runSaveTheme', () => {
     expect(theme.componentConfigs.card.aliases['--card-radius']).toBe('--radius-lg');
     expect(result.buffered).toEqual({ colorsAndType: true, components: ['button'] });
     expect(result.previousActive).toBe('sunset');
+  });
+
+  it('saves an old buffer and an old theme entry under their current key names', async () => {
+    const root = project(['sectiondivider', 'progressbar']);
+    openTheme(root, 'sunset', {
+      colorsAndType: { name: 'Sunset', cssVariables: {} },
+      componentConfigs: {
+        progressbar: { component: 'progressbar', aliases: { '--progressbar-track-bg': '--surface-accent' } },
+      },
+    });
+    componentBuffer(root, 'sectiondivider', {
+      component: 'sectiondivider',
+      aliases: { '--sectiondivider-lg-background': '--surface-canvas' },
+      schemaVersion: 17,
+    });
+
+    await run(root);
+
+    const { componentConfigs } = saved(root);
+    expect(componentConfigs.sectiondivider.aliases).toEqual({ '--sectiondivider-lg-surface': '--surface-canvas' });
+    expect(componentConfigs.progressbar.aliases).toEqual({ '--progressbar-track-surface': '--surface-accent' });
   });
 
   it('fills a component the open theme omits from its shipped default', async () => {

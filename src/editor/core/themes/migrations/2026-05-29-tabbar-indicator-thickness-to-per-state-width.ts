@@ -13,13 +13,13 @@ import type { Migration } from './index';
  *
  * The bar-level value seeds every state, preserving the visual default
  * (all four states had the same effective indicator width since only
- * color rebinds in the old model). Unset → falls back to `--border-width-2`
- * to match the new component default.
+ * color rebinds in the old model). With no bar-level value it adds nothing:
+ * the component default supplies the width, and seeding one here would replace
+ * a value already stored under the key's later name.
  */
 
 const TABBAR_STATES = ['default', 'hover', 'active', 'disabled'] as const;
 const OLD_KEY = '--tabbar-bar-indicator-thickness';
-const FALLBACK = '--border-width-2';
 
 export const componentMigration_2026_05_29_tabbarIndicatorThicknessToPerStateWidth: Migration = {
   id: '2026-05-29-tabbar-indicator-thickness-to-per-state-width',
@@ -27,8 +27,8 @@ export const componentMigration_2026_05_29_tabbarIndicatorThicknessToPerStateWid
   toVersion: 18,
   appliesTo: 'component-config',
   apply(rawVars, meta) {
-    if (meta.component !== 'tabbar') return { ...rawVars };
-    const seed = rawVars[OLD_KEY] ?? FALLBACK;
+    if (meta.component !== 'tabbar' || !(OLD_KEY in rawVars)) return { ...rawVars };
+    const seed = rawVars[OLD_KEY];
     const out: Record<string, string> = {};
     for (const [key, value] of Object.entries(rawVars)) {
       if (key === OLD_KEY) continue;

@@ -92,18 +92,24 @@ export function readSavedColorsAndType(colorsAndTypeDir, active) {
  *  file read, ahead of any server-side fill — a theme written before a
  *  component existed can still omit it, so a missing entry falls back to the
  *  shipped default the same way the theme's own fill would, and still reports
- *  as the document. */
+ *  as the document.
+ *
+ *  Each config carries the schema version it was written at: a file's own
+ *  stamp, or the theme's one stamp for an entry it embeds. A caller migrates
+ *  from it before writing. */
 export function readLiveComponentConfigs(componentConfigsDir, active) {
   const configs = {};
   const sources = {};
   for (const comp of componentNames(componentConfigsDir)) {
     const working = readJsonIfExists(join(componentConfigsDir, comp, '_working.json'));
+    const embedded = active?.theme?.componentConfigs?.[comp];
     const config =
       working ??
-      active?.theme?.componentConfigs?.[comp] ??
+      embedded ??
       readData(join(componentConfigsDir, comp), `component-configs/${comp}`, 'default');
     if (!config) continue;
-    configs[comp] = stripMarkers(config);
+    const schemaVersion = config === embedded ? active.theme.componentSchemaVersion : config.schemaVersion;
+    configs[comp] = { ...stripMarkers(config), schemaVersion: schemaVersion ?? 0 };
     sources[comp] = working ? 'working' : 'theme';
   }
   return { configs, sources };

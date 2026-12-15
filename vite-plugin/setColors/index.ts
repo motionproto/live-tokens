@@ -16,3 +16,4 @@ export {
 export { sanitizeFileName } from '../../src/editor/core/storage/files/versionedFileResourceClient';
 export { readLiveTokensConfig, resolveDataDirs } from '../files/dataPaths';
 export { CURRENT_COMPONENT_SCHEMA_VERSION } from '../../src/editor/core/themes/migrations';
+export { currentComponentConfig } from '../themes/normalizeTheme';
