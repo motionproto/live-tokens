@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.101.5 — Production matches the editor
+
+### Fixed
+
+- **A theme's keyword settings reach production.** The bake dropped every
+  component property whose value is a keyword, so a theme that set
+  `--sectiondivider-lg-hairline: none` hid the line in the editor and drew it
+  on the built site. `tokens.generated.css` now carries a keyword that differs
+  from the component's default: SectionDivider's alignment, hairline, eyebrow,
+  and description settings, Image's zoom and grow switches, ImageLightbox's
+  tile fit, SideNavigation's panel widths, and Dialog's confirm and cancel
+  button variants. Properties a component no longer declares stay out.
+- **Save migrates old component buffers.** A `_working.json` from an earlier
+  release went into the theme under its retired property names, and the theme
+  was stamped current, so its values never reached production. The editor, Save,
+  `save-theme`, `set-geometry`, and the production theme `migrate` recovers now
+  bring each buffer up to the current schema first. A buffer with no
+  `schemaVersion` migrates from version 0.
+- **TabBar keeps its indicator width across a reload.** A theme with its own
+  indicator width showed the 2px default after the editor reloaded.
+
+### Upgrading
+
+Restart the dev server once, which rebuilds `tokens.generated.css`, and commit
+the result. If `component-configs/*/_working.json` files remain from an earlier
+release, review them before the next Save: they take precedence over the open
+theme, and Save now writes their values into it under the current names. Delete
+a buffer to keep the theme's values. A theme saved with retired names before
+this release keeps the default under the current name; set the value again and
+save.
+
 ## 0.101.4 — Separate editor state per project
 
 ### Fixed
